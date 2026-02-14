@@ -1,0 +1,20 @@
+{
+  "name": "car-rental-system",
+  "version": "8.0.0",
+  "description": "نظام إدارة تأجير السيارات - Car Rental Management System",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=14.0.0"
+  },
+  "keywords": [
+    "car",
+    "rental",
+    "management",
+    "authentication"
+  ],
+  "author": "Your Name",
+  "license": "MIT"
+}

@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <title>اختبار النظام</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            padding: 40px;
+            background: #1a1a1a;
+            color: white;
+        }
+        .step {
+            background: #2a2a2a;
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 10px;
+            border-left: 4px solid #00e0ff;
+        }
+        .success { border-left-color: #00ff00; }
+        .error { border-left-color: #ff0000; }
+        button {
+            background: #00e0ff;
+            color: black;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            margin: 5px;
+        }
+        button:hover {
+            background: #00b8cc;
+        }
+        #result {
+            background: #333;
+            padding: 15px;
+            margin-top: 20px;
+            border-radius: 5px;
+            white-space: pre-wrap;
+            font-family: monospace;
+        }
+    </style>
+</head>
+<body>
+    <h1>🔍 اختبار نظام تسجيل الدخول</h1>
+    
+    <div class="step">
+        <h2>الخطوة 1: تسجيل الدخول</h2>
+        <button onclick="testLogin()">🔐 تسجيل دخول (admin/admin123)</button>
+    </div>
+    
+    <div class="step">
+        <h2>الخطوة 2: التحقق من الجلسة</h2>
+        <button onclick="checkAuth()">✅ التحقق من Authentication</button>
+    </div>
+    
+    <div class="step">
+        <h2>الخطوة 3: جلب البيانات</h2>
+        <button onclick="getData()">📊 جلب البيانات</button>
+    </div>
+    
+    <div class="step">
+        <h2>الخطوة 4: الذهاب للصفحة الرئيسية</h2>
+        <button onclick="goToIndex()">🏠 الذهاب إلى index.html</button>
+    </div>
+    
+    <div class="step">
+        <h2>التحكم</h2>
+        <button onclick="logout()">🚪 تسجيل خروج</button>
+        <button onclick="clearStorage()">🗑️ مسح التخزين</button>
+        <button onclick="showStorage()">💾 عرض التخزين</button>
+    </div>
+    
+    <div id="result"></div>
+    
+    <script>
+        function log(message, type = 'info') {
+            const result = document.getElementById('result');
+            const timestamp = new Date().toLocaleTimeString('ar-SA');
+            const emoji = type === 'success' ? '✅' : type === 'error' ? '❌' : 'ℹ️';
+            result.textContent += `[${timestamp}] ${emoji} ${message}\n`;
+            result.scrollTop = result.scrollHeight;
+        }
+        
+        async function testLogin() {
+            log('محاولة تسجيل الدخول...');
+            try {
+                const response = await fetch('/api/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        username: 'admin',
+                        password: 'admin123',
+                        rememberMe: true
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    localStorage.setItem('authToken', data.token);
+                    log(`نجح تسجيل الدخول! Token: ${data.token.substring(0, 20)}...`, 'success');
+                } else {
+                    log(`فشل تسجيل الدخول: ${data.message}`, 'error');
+                }
+            } catch (err) {
+                log(`خطأ: ${err.message}`, 'error');
+            }
+        }
+        
+        async function checkAuth() {
+            log('التحقق من Authentication...');
+            const token = localStorage.getItem('authToken') || sessionStorage.getItem('authToken');
+            
+            if (!token) {
+                log('لا يوجد token!', 'error');
+                return;
+            }
+            
+            try {
+                const response = await fetch('/api/check-auth', {
+                    headers: {
+                        'Authorization': `Bearer ${token}`
+                    }
+                });
+                
+                const data = await response.json();
+                
+                if (data.authenticated) {
+                    log(`أنت مسجل دخول كـ: ${data.username}`, 'success');
+                } else {
+                    log('غير مسجل دخول!', 'error');
+                }
+            } catch (err) {
+                log(`خطأ: ${err.message}`, 'error');
+            }
+        }
+        
+        async function getData() {
+            log('جلب البيانات...');
+            const token = localStorage.getItem('authToken') || sessionStorage.getItem('authToken');
+            
+            if (!token) {
+                log('لا يوجد token! سجل دخول أولاً.', 'error');
+                return;
+            }
+            
+            try {
+                const response = await fetch('/api/data', {
+                    headers: {
+                        'Authorization': `Bearer ${token}`
+                    }
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    log(`تم جلب البيانات بنجاح! عدد السيارات: ${data.cars?.length || 0}`, 'success');
+                } else {
+                    log(`فشل جلب البيانات: ${data.message}`, 'error');
+                }
+            } catch (err) {
+                log(`خطأ: ${err.message}`, 'error');
+            }
+        }
+        
+        function goToIndex() {
+            log('التوجه إلى الصفحة الرئيسية...');
+            window.location.href = '/';
+        }
+        
+        async function logout() {
+            log('تسجيل خروج...');
+            const token = localStorage.getItem('authToken') || sessionStorage.getItem('authToken');
+            
+            if (token) {
+                try {
+                    await fetch('/api/logout', {
+                        method: 'POST',
+                        headers: {
+                            'Authorization': `Bearer ${token}`
+                        }
+                    });
+                } catch (err) {
+                    log(`خطأ في تسجيل الخروج: ${err.message}`, 'error');
+                }
+            }
+            
+            localStorage.removeItem('authToken');
+            sessionStorage.removeItem('authToken');
+            log('تم تسجيل الخروج ومسح التخزين', 'success');
+        }
+        
+        function clearStorage() {
+            localStorage.clear();
+            sessionStorage.clear();
+            log('تم مسح كل التخزين', 'success');
+        }
+        
+        function showStorage() {
+            const localToken = localStorage.getItem('authToken');
+            const sessionToken = sessionStorage.getItem('authToken');
+            
+            log('═══════════════════════════════════');
+            if (localToken) {
+                log(`localStorage token: ${localToken.substring(0, 30)}...`);
+            } else {
+                log('localStorage: فارغ');
+            }
+            
+            if (sessionToken) {
+                log(`sessionStorage token: ${sessionToken.substring(0, 30)}...`);
+            } else {
+                log('sessionStorage: فارغ');
+            }
+            log('═══════════════════════════════════');
+        }
+        
+        // Auto-show storage on load
+        window.addEventListener('load', () => {
+            log('صفحة الاختبار جاهزة!');
+            showStorage();
+        });
+    </script>
+</body>
+</html>
